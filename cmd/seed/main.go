@@ -12,7 +12,7 @@ import (
 
 func main() {
 	ctx := context.Background()
-	DATABASE_URL := "postgresql://postgres:1411621570@localhost:5432/typetype"
+	DATABASE_URL := "postgresql://typetype_db_user:IFFYLCWserdn4xU8cdOxEJ0jvY6Lc1yG@dpg-dc4qs197lnhs739hadn0-a.singapore-postgres.render.com/typetype_db"
 	// Database connection
 	pool, err := pgxpool.New(ctx, DATABASE_URL)
 	if err != nil {
@@ -25,7 +25,7 @@ func main() {
 
 	// Read file
 	content, err := os.ReadFile(
-		"C:/Users/pc/Codes/typetype-frontend/public/dena_pawna.txt",
+		"C:/Users/pc/Codes/typetype-frontend/public/book.txt",
 	)
 	if err != nil {
 		log.Fatal("Failed to read file:", err)
@@ -34,7 +34,7 @@ func main() {
 	// Insert passage
 	_, err = db.CreatePassage(ctx, database.CreatePassageParams{
 		Content:  string(content),
-		Language: "bn",
+		Language: "en",
 	})
 	if err != nil {
 		log.Fatal("Failed to create passage:", err)
