@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 	"time"
-	"typetype/internal/config"
+	"typerush/internal/config"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )

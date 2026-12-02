@@ -1,4 +1,4 @@
-module typetype
+module typerush
 
 go 1.26.10
 

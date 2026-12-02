@@ -6,13 +6,13 @@ import (
 	"net/http"
 	"os"
 	"time"
-	"typetype/internal/config"
-	"typetype/internal/database"
-	"typetype/internal/handlers"
-	"typetype/internal/middleware"
-	"typetype/internal/utils/jwt"
+	"typerush/internal/config"
+	"typerush/internal/database"
+	"typerush/internal/handlers"
+	"typerush/internal/middleware"
+	"typerush/internal/utils/jwt"
 
-	// "typetype/internal/middleware"
+	// "/internal/middleware"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -112,7 +112,7 @@ func (s *Server) setupRoutes() {
 	}
 	s.router.GET("", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
-			"message": "Welcome to TypeType API",
+			"message": "Welcome to  API",
 		})
 	})
 	s.router.GET("/health", func(c *gin.Context) {

@@ -3,7 +3,7 @@ package middleware
 import (
 	"net/http"
 	"strings"
-	"typetype/internal/utils/jwt"
+	"typerush/internal/utils/jwt"
 
 	"github.com/gin-gonic/gin"
 )

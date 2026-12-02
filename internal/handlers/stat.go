@@ -3,8 +3,8 @@ package handlers
 import (
 	"log"
 	"net/http"
-	"typetype/internal/database"
-	"typetype/internal/models"
+	"typerush/internal/database"
+	"typerush/internal/models"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgtype"

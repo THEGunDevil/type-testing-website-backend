@@ -4,9 +4,9 @@ import (
 	"log"
 	"net/http"
 	"strings"
-	"typetype/internal/database"
-	"typetype/internal/models"
-	"typetype/internal/utils/jwt"
+	"typerush/internal/database"
+	"typerush/internal/models"
+	"typerush/internal/utils/jwt"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -223,41 +223,46 @@ func (h *UserHandler) Refresh(c *gin.Context) {
 }
 
 // LogoutHandler clears the refresh token cookie and invalidates token version
+// Replace your existing LogOut with this. Imports stay the same as before.
 func (h *UserHandler) LogOut(c *gin.Context) {
 	// Determine if running on localhost
 	isLocalhost := strings.Contains(c.Request.Host, "localhost") || strings.Contains(c.Request.Host, "127.0.0.1")
-	cookie := &http.Cookie{
-		Name:     "refresh_token",
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1, // Expire immediately
-		HttpOnly: true,
-		Secure:   !isLocalhost,
-		SameSite: http.SameSiteLaxMode,
-	}
 
+	sameSite := http.SameSiteLaxMode
 	if !isLocalhost {
-		cookie.SameSite = http.SameSiteNoneMode
+		sameSite = http.SameSiteNoneMode
 	}
 
-	// Invalidate token version for security
-	cookieValue, err := c.Cookie("refresh_token")
-	if err == nil {
-		claims, err := h.JWTManager.VerifyRefreshToken(cookieValue)
-		if err == nil {
-			userIDStr := claims.ID
-			userUUID, err := uuid.Parse(userIDStr)
+	// 1. Invalidate the token version for security (uses the refresh cookie to find the user)
+	if refreshToken, err := c.Cookie("refresh_token"); err == nil {
+		if claims, err := h.JWTManager.VerifyRefreshToken(refreshToken); err == nil {
+			userUUID, err := uuid.Parse(claims.ID)
 			if err != nil {
 				log.Printf("Failed to parse user id: %v", err)
-			}
-			if _, err := h.DB.IncrementTokenVersion(c.Request.Context(), pgtype.UUID{Bytes: userUUID, Valid: true}); err != nil {
+			} else if _, err := h.DB.IncrementTokenVersion(
+				c.Request.Context(),
+				pgtype.UUID{Bytes: userUUID, Valid: true},
+			); err != nil {
 				// Log error but don't fail logout
 				log.Printf("Failed to increment token version: %v", err)
 			}
 		}
 	}
 
-	http.SetCookie(c.Writer, cookie)
+	// 2. Clear BOTH cookies. A cookie is only deleted when the name, path and
+	// domain match the ones used at login, so keep these in sync with LogIn.
+	for _, name := range []string{"access_token", "refresh_token"} {
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     name,
+			Value:    "",
+			Path:     "/",
+			MaxAge:   -1, // expire immediately
+			HttpOnly: true,
+			Secure:   !isLocalhost,
+			SameSite: sameSite,
+		})
+	}
+
 	c.JSON(http.StatusOK, gin.H{"message": "Logged out"})
 }
 func (h *UserHandler) GetUser(c *gin.Context) {

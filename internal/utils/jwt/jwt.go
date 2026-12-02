@@ -64,7 +64,7 @@ func (m *JWTManager) GenerateAccessToken(
 			ExpiresAt: jwt.NewNumericDate(now.Add(m.accessTokenDuration)),
 			IssuedAt:  jwt.NewNumericDate(now),
 			NotBefore: jwt.NewNumericDate(now),
-			Issuer:    "typetype",
+			Issuer:    "",
 		},
 	}
 
@@ -97,7 +97,7 @@ func (m *JWTManager) GenerateRefreshToken(
 			ExpiresAt: jwt.NewNumericDate(now.Add(m.refreshTokenDuration)),
 			IssuedAt:  jwt.NewNumericDate(now),
 			NotBefore: jwt.NewNumericDate(now),
-			Issuer:    "typetype",
+			Issuer:    "",
 		},
 	}
 
@@ -147,7 +147,7 @@ func (m *JWTManager) verifyToken(
 		return nil, errors.New("invalid token claims")
 	}
 
-	if claims.Issuer != "typetype" {
+	if claims.Issuer != "" {
 		return nil, errors.New("invalid token issuer")
 	}
 
