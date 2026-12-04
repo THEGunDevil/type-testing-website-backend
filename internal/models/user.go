@@ -18,9 +18,10 @@ type User struct {
 }
 
 type RegistrationRequest struct {
-	UserName string `json:"user_name" binding:"required,min=6,max=8"`
-	Email    string `json:"email" binding:"required,email,max=254"`
-	Password string `json:"password" binding:"required,min=8,max=12"`
+	UserName       string `json:"user_name" binding:"required"`
+	Email          string `json:"email" binding:"required,email"`
+	Password       string `json:"password" binding:"required,min=8,max=72"`
+	TurnstileToken string `json:"turnstile_token" binding:"required"`
 }
 type LogInRequest struct {
 	Email    string `json:"email" binding:"required,email,max=254"`

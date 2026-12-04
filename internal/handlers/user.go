@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"strings"
@@ -29,7 +30,18 @@ func (h *UserHandler) Register(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-
+	if err := VerifyTurnstile(c.Request.Context(), req.TurnstileToken, c.ClientIP()); err != nil {
+			if errors.Is(err, ErrTurnstileUnavailable) {
+				log.Printf("[Turnstile Error] %v | Client IP: %s", err, c.ClientIP())
+				c.JSON(http.StatusServiceUnavailable, gin.H{
+					"error": "Verification is temporarily unavailable. Please try again.",
+				})
+				return
+			}
+			log.Printf("[Registration Failed] Turnstile rejected: %v | Client IP: %s", err, c.ClientIP())
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Verification failed. Please try again."})
+			return
+		}
 	// 2. Hash the password safely using Bcrypt
 	// Use bcrypt.DefaultCost (10) for a secure balance between speed and security
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
