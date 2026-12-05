@@ -11,14 +11,19 @@ import (
 )
 
 type Querier interface {
+	CreateOTP(ctx context.Context, arg CreateOTPParams) (EmailVerification, error)
 	CreatePassage(ctx context.Context, arg CreatePassageParams) (Passage, error)
 	CreateTestResult(ctx context.Context, arg CreateTestResultParams) (TestResult, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
+	DeleteOTPsByUserID(ctx context.Context, userID pgtype.UUID) error
+	GetOTPHashByUserID(ctx context.Context, userID pgtype.UUID) (GetOTPHashByUserIDRow, error)
 	GetRandomPassage(ctx context.Context, language string) (Passage, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	GetUserStats(ctx context.Context, userID pgtype.UUID) ([]TestResult, error)
+	IncrementOTPAttempts(ctx context.Context, id pgtype.UUID) (int32, error)
 	IncrementTokenVersion(ctx context.Context, id pgtype.UUID) (int32, error)
+	MarkUserEmailVerified(ctx context.Context, id pgtype.UUID) error
 }
 
 var _ Querier = (*Queries)(nil)

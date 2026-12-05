@@ -21,6 +21,7 @@ type UserHandler struct {
 }
 
 func (h *UserHandler) Register(c *gin.Context) {
+	ctx := c.Request.Context()
 	var req models.RegistrationRequest
 
 	// 1. Bind and Validate JSON payload
@@ -30,7 +31,7 @@ func (h *UserHandler) Register(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if err := VerifyTurnstile(c.Request.Context(), req.TurnstileToken, c.ClientIP()); err != nil {
+	if err := VerifyTurnstile(ctx, req.TurnstileToken, c.ClientIP()); err != nil {
 		if errors.Is(err, ErrTurnstileUnavailable) {
 			log.Printf("[Turnstile Error] %v | Client IP: %s", err, c.ClientIP())
 			c.JSON(http.StatusServiceUnavailable, gin.H{
@@ -42,6 +43,7 @@ func (h *UserHandler) Register(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Verification failed. Please try again."})
 		return
 	}
+
 	// 2. Hash the password safely using Bcrypt
 	// Use bcrypt.DefaultCost (10) for a secure balance between speed and security
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
@@ -51,8 +53,8 @@ func (h *UserHandler) Register(c *gin.Context) {
 		return
 	}
 
-	// 3. Save to Database (Mocking database logic here)
-	user, err := h.DB.CreateUser(c.Request.Context(), database.CreateUserParams{
+	// 3. Save to Database
+	user, err := h.DB.CreateUser(ctx, database.CreateUserParams{
 		UserName:     req.UserName,
 		Email:        req.Email,
 		PasswordHash: string(hashedPassword),
@@ -62,9 +64,18 @@ func (h *UserHandler) Register(c *gin.Context) {
 		c.JSON(http.StatusConflict, gin.H{"error": "Username or Email already registered"})
 		return
 	}
-	// 4. Send success response (Never return the hashedPassword back to the client)
+
+	// 4. Generate and send initial verification OTP
+	otpSent := true
+	if err := h.sendOTP(ctx, user.ID, user.Email); err != nil {
+		otpSent = false
+		log.Printf("[OTP Error] Failed to send initial OTP to %s: %v", user.Email, err)
+	}
+
+	// 5. Send success response (Never return the hashedPassword back to the client)
 	c.JSON(http.StatusCreated, gin.H{
-		"message": "User registered successfully",
+		"message":  "User registered successfully",
+		"otp_sent": otpSent,
 		"user": gin.H{
 			"user_name": user.UserName,
 			"email":     user.Email,

@@ -53,7 +53,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, user_name, email, avatar_url, password_hash, role, token_version, created_at FROM users
+SELECT id, user_name, email, avatar_url, password_hash, role, token_version, created_at, is_verified FROM users
 WHERE email = $1 LIMIT 1
 `
 
@@ -69,12 +69,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.Role,
 		&i.TokenVersion,
 		&i.CreatedAt,
+		&i.IsVerified,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, user_name, email, avatar_url, password_hash, role, token_version, created_at FROM users
+SELECT id, user_name, email, avatar_url, password_hash, role, token_version, created_at, is_verified FROM users
 WHERE ID = $1 LIMIT 1
 `
 
@@ -90,6 +91,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 		&i.Role,
 		&i.TokenVersion,
 		&i.CreatedAt,
+		&i.IsVerified,
 	)
 	return i, err
 }
