@@ -3,12 +3,13 @@ package handlers
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"log"
 	"net/http"
-	"net/smtp"
 	"os"
 	"strings"
 	"time"
@@ -24,7 +25,12 @@ import (
 const (
 	otpTTL         = 10 * time.Minute
 	maxOTPAttempts = 5
+	brevoAPIURL    = "https://api.brevo.com/v3/smtp/email"
 )
+
+var brevoHTTPClient = &http.Client{
+	Timeout: 10 * time.Second,
+}
 
 type resendOTPRequest struct {
 	Email string `json:"email" binding:"required,email"`
@@ -39,7 +45,7 @@ func (h *UserHandler) CreateOTP(c *gin.Context) {
 		return
 	}
 
-	user, err := h.DB.GetUserByEmail(ctx, strings.TrimSpace(req.Email))
+	user, err := h.DB.GetUserByEmail(ctx, strings.ToLower(strings.TrimSpace(req.Email)))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
@@ -104,7 +110,7 @@ func (h *UserHandler) VerifyOTP(c *gin.Context) {
 		return
 	}
 
-	user, err := h.DB.GetUserByEmail(ctx, strings.TrimSpace(req.Email))
+	user, err := h.DB.GetUserByEmail(ctx, strings.ToLower(strings.TrimSpace(req.Email)))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
@@ -279,39 +285,79 @@ func renderOTPHTML(data otpEmailData) (string, error) {
 	return buf.String(), nil
 }
 
-func SendVerificationEmail(_ context.Context, to, code string, expiresInMinutes int) error {
-	from := os.Getenv("SMTP_EMAIL")
-	password := os.Getenv("SMTP_APP_PASSWORD")
-	if from == "" || password == "" {
-		return errors.New("SMTP_EMAIL or SMTP_APP_PASSWORD is not set")
+type brevoSender struct {
+	Name  string `json:"name,omitempty"`
+	Email string `json:"email"`
+}
+
+type brevoRecipient struct {
+	Email string `json:"email"`
+}
+
+type brevoSendEmailRequest struct {
+	Sender      brevoSender      `json:"sender"`
+	To          []brevoRecipient `json:"to"`
+	Subject     string           `json:"subject"`
+	HTMLContent string           `json:"htmlContent"`
+}
+
+func SendVerificationEmail(ctx context.Context, to, code string, expiresInMinutes int) error {
+	apiKey := strings.TrimSpace(os.Getenv("BREVO_API_KEY"))
+	senderEmail := strings.TrimSpace(os.Getenv("BREVO_SENDER_EMAIL"))
+	senderName := strings.TrimSpace(os.Getenv("BREVO_SENDER_NAME"))
+
+	if apiKey == "" || senderEmail == "" {
+		return errors.New("BREVO_API_KEY or BREVO_SENDER_EMAIL is not set")
+	}
+	if senderName == "" {
+		senderName = "TypeRush"
 	}
 
-	data := otpEmailData{
+	html, err := renderOTPHTML(otpEmailData{
 		Code:      code,
 		Digits:    splitDigits(code),
 		ExpiresIn: expiresInMinutes,
-	}
-
-	html, err := renderOTPHTML(data)
+	})
 	if err != nil {
 		return fmt.Errorf("render email: %w", err)
 	}
 
-	subject := fmt.Sprintf("%s is your TypeRush verification code", code)
-	msg := []byte(fmt.Sprintf(
-		"From: TypeRush <%s>\r\n"+
-			"To: %s\r\n"+
-			"Subject: %s\r\n"+
-			"MIME-Version: 1.0\r\n"+
-			"Content-Type: text/html; charset=\"UTF-8\"\r\n\r\n"+
-			"%s",
-		from, to, subject, html,
-	))
-
-	auth := smtp.PlainAuth("", from, password, "smtp.gmail.com")
-	if err := smtp.SendMail("smtp.gmail.com:587", auth, from, []string{to}, msg); err != nil {
-		return fmt.Errorf("send email: %w", err)
+	payload := brevoSendEmailRequest{
+		Sender: brevoSender{
+			Name:  senderName,
+			Email: senderEmail,
+		},
+		To: []brevoRecipient{
+			{Email: strings.TrimSpace(to)},
+		},
+		Subject:     fmt.Sprintf("%s is your TypeRush verification code", code),
+		HTMLContent: html,
 	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return fmt.Errorf("marshal brevo payload: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, brevoAPIURL, bytes.NewReader(body))
+	if err != nil {
+		return fmt.Errorf("create brevo request: %w", err)
+	}
+	req.Header.Set("accept", "application/json")
+	req.Header.Set("content-type", "application/json")
+	req.Header.Set("api-key", apiKey)
+
+	resp, err := brevoHTTPClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("send brevo request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		respBody, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("brevo api error (status %d): %s", resp.StatusCode, string(respBody))
+	}
+
 	return nil
 }
 

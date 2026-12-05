@@ -144,4 +144,9 @@ func (s *Server) setupRoutes() {
 		passage.GET("", userHandler.GetPassage)
 		// stats.POST("", middleware.AuthMiddleware(s.jwt), userHandler.CreateStats)
 	}
+	otp := s.router.Group("/otp")
+	{
+    otp.POST("/verify", userHandler.VerifyOTP)
+    otp.POST("/resend", userHandler.CreateOTP)
+	}
 }
