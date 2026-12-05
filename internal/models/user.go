@@ -26,7 +26,6 @@ type RegistrationRequest struct {
 type LogInRequest struct {
 	Email    string `json:"email" binding:"required,email,max=254"`
 	Password string `json:"password" binding:"required,min=8,max=12"`
-	TurnstileToken string `json:"turnstile_token" binding:"required"`
 }
 
 type UserResponse struct {

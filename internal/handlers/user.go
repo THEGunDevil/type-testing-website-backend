@@ -15,13 +15,12 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+
 type UserHandler struct {
 	DB         *database.Queries // Receives the universal query wrapper
 	JWTManager *jwt.JWTManager
 }
-
 func (h *UserHandler) Register(c *gin.Context) {
-	ctx := c.Request.Context()
 	var req models.RegistrationRequest
 
 	// 1. Bind and Validate JSON payload
@@ -31,19 +30,18 @@ func (h *UserHandler) Register(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if err := VerifyTurnstile(ctx, req.TurnstileToken, c.ClientIP()); err != nil {
-		if errors.Is(err, ErrTurnstileUnavailable) {
-			log.Printf("[Turnstile Error] %v | Client IP: %s", err, c.ClientIP())
-			c.JSON(http.StatusServiceUnavailable, gin.H{
-				"error": "Verification is temporarily unavailable. Please try again.",
-			})
+	if err := VerifyTurnstile(c.Request.Context(), req.TurnstileToken, c.ClientIP()); err != nil {
+			if errors.Is(err, ErrTurnstileUnavailable) {
+				log.Printf("[Turnstile Error] %v | Client IP: %s", err, c.ClientIP())
+				c.JSON(http.StatusServiceUnavailable, gin.H{
+					"error": "Verification is temporarily unavailable. Please try again.",
+				})
+				return
+			}
+			log.Printf("[Registration Failed] Turnstile rejected: %v | Client IP: %s", err, c.ClientIP())
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Verification failed. Please try again."})
 			return
 		}
-		log.Printf("[Registration Failed] Turnstile rejected: %v | Client IP: %s", err, c.ClientIP())
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Verification failed. Please try again."})
-		return
-	}
-
 	// 2. Hash the password safely using Bcrypt
 	// Use bcrypt.DefaultCost (10) for a secure balance between speed and security
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
@@ -53,8 +51,8 @@ func (h *UserHandler) Register(c *gin.Context) {
 		return
 	}
 
-	// 3. Save to Database
-	user, err := h.DB.CreateUser(ctx, database.CreateUserParams{
+	// 3. Save to Database (Mocking database logic here)
+	user, err := h.DB.CreateUser(c.Request.Context(), database.CreateUserParams{
 		UserName:     req.UserName,
 		Email:        req.Email,
 		PasswordHash: string(hashedPassword),
@@ -64,24 +62,16 @@ func (h *UserHandler) Register(c *gin.Context) {
 		c.JSON(http.StatusConflict, gin.H{"error": "Username or Email already registered"})
 		return
 	}
-
-	// 4. Generate and send initial verification OTP
-	otpSent := true
-	if err := h.sendOTP(ctx, user.ID, user.Email); err != nil {
-		otpSent = false
-		log.Printf("[OTP Error] Failed to send initial OTP to %s: %v", user.Email, err)
-	}
-
-	// 5. Send success response (Never return the hashedPassword back to the client)
+	// 4. Send success response (Never return the hashedPassword back to the client)
 	c.JSON(http.StatusCreated, gin.H{
-		"message":  "User registered successfully",
-		"otp_sent": otpSent,
+		"message": "User registered successfully",
 		"user": gin.H{
 			"user_name": user.UserName,
 			"email":     user.Email,
 		},
 	})
 }
+
 
 func (h *UserHandler) LogIn(c *gin.Context) {
 	var req models.LogInRequest
@@ -93,18 +83,6 @@ func (h *UserHandler) LogIn(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if err := VerifyTurnstile(c.Request.Context(), req.TurnstileToken, c.ClientIP()); err != nil {
-		if errors.Is(err, ErrTurnstileUnavailable) {
-			log.Printf("[Turnstile Error] %v | Client IP: %s", err, c.ClientIP())
-			c.JSON(http.StatusServiceUnavailable, gin.H{
-				"error": "Verification is temporarily unavailable. Please try again.",
-			})
-			return
-		}
-		log.Printf("[Registration Failed] Turnstile rejected: %v | Client IP: %s", err, c.ClientIP())
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Verification failed. Please try again."})
-		return
-	}
 
 	// 2. Verify requested password with Hashed password safely using Bcrypt
 	user, err := h.DB.GetUserByEmail(c.Request.Context(), req.Email)
@@ -114,7 +92,6 @@ func (h *UserHandler) LogIn(c *gin.Context) {
 		})
 		return
 	}
-
 	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password))
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{
@@ -176,7 +153,7 @@ func (h *UserHandler) LogIn(c *gin.Context) {
 		"message": "Login successful",
 		"user": models.UserResponse{
 			UserName:  user.UserName,
-			Role:      user.Role,
+			Role: user.Role,
 			Email:     user.Email,
 			AvatarUrl: user.AvatarUrl.String,
 		},
@@ -326,7 +303,7 @@ func (h *UserHandler) GetUser(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"user": models.UserResponse{
 			UserName:  user.UserName,
-			Role:      user.Role,
+			Role: user.Role,
 			Email:     user.Email,
 			AvatarUrl: user.AvatarUrl.String,
 		},

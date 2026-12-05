@@ -8,15 +8,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type EmailVerification struct {
-	ID        pgtype.UUID        `json:"id"`
-	UserID    pgtype.UUID        `json:"user_id"`
-	OtpHash   string             `json:"otp_hash"`
-	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
-	Attempts  int32              `json:"attempts"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-}
-
 type Leaderboard struct {
 	UserID      pgtype.UUID `json:"user_id"`
 	UserName    string      `json:"user_name"`
@@ -55,5 +46,4 @@ type User struct {
 	Role         string           `json:"role"`
 	TokenVersion int32            `json:"token_version"`
 	CreatedAt    pgtype.Timestamp `json:"created_at"`
-	IsVerified   bool             `json:"is_verified"`
 }
