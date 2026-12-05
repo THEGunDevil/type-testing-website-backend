@@ -11,7 +11,15 @@ import (
 )
 
 func Connect(cfg *config.Config) (*pgxpool.Pool, error) {
-	dsn := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=%s", cfg.DBUser, cfg.DBPassword, cfg.DBHost, cfg.DBPort, cfg.DBName, cfg.DBSSLMode)
+	dsn := fmt.Sprintf(
+    "postgres://%s:%s@%s:%s/%s?sslmode=%s&channel_binding=disable",
+    cfg.DBUser,
+    cfg.DBPassword,
+    cfg.DBHost,
+    cfg.DBPort,
+    cfg.DBName,
+    cfg.DBSSLMode,
+	)
 	if dsn == "" {
 		log.Fatalln("No database url found.")
 	}
