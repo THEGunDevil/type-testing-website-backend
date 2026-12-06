@@ -1,0 +1,41 @@
+Here are all the endpoints in the system, based on your router and frontend code. I haven't seen your full router file, so the `/auth` and `/user` ones come from what the frontend calls.
+
+## Your backend (`API_URL`)
+
+| Method | Path | Body | Purpose |
+|---|---|---|---|
+| POST | `/auth/register` | `user_name`, `email`, `password`, `turnstile_token` | Create the account, then send the first code |
+| POST | `/otp/verify` | `email`, `code` | Check the 6-digit code and mark the email verified |
+| POST | `/otp/resend` | `email` | Send a new code |
+| POST | `/auth/login` | `email`, `password`, `turnstile_token` | Log in and set the cookies |
+| POST | `/auth/refresh` | none (uses the cookie) | Renew the session |
+| POST | `/auth/logout` | none (uses the cookie) | Clear the cookies |
+| GET | `/user/me` | none (uses the cookie) | Get the logged-in user |
+
+## What `/otp/verify` and `/otp/resend` return
+
+| Endpoint | Status | Meaning |
+|---|---|---|
+| `/otp/verify` | 200 | Email verified |
+| `/otp/verify` | 400 | Invalid or expired code (also used for an unknown email) |
+| `/otp/verify` | 401 | Wrong code, with `attempts_remaining` |
+| `/otp/verify` | 429 | Too many failed attempts, request a new code |
+| `/otp/resend` | 200 | Always, whether or not the email exists, and also during the 30-second cooldown |
+| `/otp/resend` | 400 | Invalid email format |
+
+## External (called by your server)
+
+| Method | URL | Purpose |
+|---|---|---|
+| POST | `https://api.mailersend.com/v1/email` | Sends the verification email, authenticated with `Authorization: Bearer <token>` |
+| POST | `https://challenges.cloudflare.com/turnstile/v0/siteverify` | Checks the Turnstile token on register and login |
+
+## Frontend pages
+
+- `/auth/register` goes to `/auth/verify-email?email=...`
+- `/auth/verify-email` calls `/otp/verify` and `/otp/resend`
+- `/auth/login`
+
+Make sure the verify page posts to `/otp/verify` and `/otp/resend`. My original version of that page used `/auth/verify-email` and `/auth/resend-code`, and I can't tell from here whether you already changed them. Check that those two paths in your page match the table above.
+
+If you meant something else by "end points", like the MailerSend setup or routes I haven't covered, tell me and I'll answer that.

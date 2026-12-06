@@ -63,6 +63,7 @@ func (h *UserHandler) Register(c *gin.Context) {
 		return
 	}
 	// 4. Send success response (Never return the hashedPassword back to the client)
+	h.sendOTPAsync(user.ID, user.Email)
 	c.JSON(http.StatusCreated, gin.H{
 		"message": "User registered successfully",
 		"user": gin.H{
