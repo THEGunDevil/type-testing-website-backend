@@ -96,6 +96,46 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	return i, err
 }
 
+const getUserWithStatsByUserID = `-- name: GetUserWithStatsByUserID :one
+SELECT
+    u.user_name,
+    u.role,
+    u.email,
+    u.avatar_url,
+    COUNT(st.id) AS test_completed,
+    COALESCE(MAX(st.wpm), 0)::FLOAT AS best_wpm,
+    COALESCE(AVG(st.accuracy), 0)::FLOAT AS average_accuracy
+FROM users u
+LEFT JOIN test_results st ON u.id = st.user_id
+WHERE u.id = $1
+GROUP BY u.id, u.user_name, u.role, u.email, u.avatar_url
+`
+
+type GetUserWithStatsByUserIDRow struct {
+	UserName        string      `json:"user_name"`
+	Role            string      `json:"role"`
+	Email           string      `json:"email"`
+	AvatarUrl       pgtype.Text `json:"avatar_url"`
+	TestCompleted   int64       `json:"test_completed"`
+	BestWpm         float64     `json:"best_wpm"`
+	AverageAccuracy float64     `json:"average_accuracy"`
+}
+
+func (q *Queries) GetUserWithStatsByUserID(ctx context.Context, id pgtype.UUID) (GetUserWithStatsByUserIDRow, error) {
+	row := q.db.QueryRow(ctx, getUserWithStatsByUserID, id)
+	var i GetUserWithStatsByUserIDRow
+	err := row.Scan(
+		&i.UserName,
+		&i.Role,
+		&i.Email,
+		&i.AvatarUrl,
+		&i.TestCompleted,
+		&i.BestWpm,
+		&i.AverageAccuracy,
+	)
+	return i, err
+}
+
 const incrementTokenVersion = `-- name: IncrementTokenVersion :one
 UPDATE users
 SET token_version = token_version + 1

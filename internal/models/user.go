@@ -2,6 +2,7 @@ package models
 
 import (
 	"time"
+
 	"github.com/google/uuid"
 )
 
@@ -33,4 +34,13 @@ type UserResponse struct {
 	Role      string `json:"role"`
 	Email     string `json:"email"`
 	AvatarUrl string `json:"avatar_url"`
+}
+type ProfileResponse struct {
+	UserName            string  `json:"user_name"`
+	Role                string  `json:"role"`
+	Email               string  `json:"email"`
+	AvatarUrl           string  `json:"avatar_url"`
+	TestCompleted       int16   `json:"test_completed"`
+	BestWPM             float64 `json:"best_wpm" binding:"gte=0"`
+	AverageAccuracy     float64 `json:"average_accuracy" binding:"gte=0"`
 }

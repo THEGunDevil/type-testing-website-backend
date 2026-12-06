@@ -134,6 +134,12 @@ func (s *Server) setupRoutes() {
 	{
 		users.GET("/me", middleware.AuthMiddleware(s.jwt), userHandler.GetUser)
 	}
+
+	profile := s.router.Group("/profile")
+	{
+		profile.GET("", middleware.AuthMiddleware(s.jwt), userHandler.GetProfile)
+	}
+	
 	stats := s.router.Group("/stats")
 	{
 		stats.GET("", middleware.AuthMiddleware(s.jwt), userHandler.GetStats)
