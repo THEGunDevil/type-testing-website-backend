@@ -9,6 +9,9 @@ WHERE email = $1 LIMIT 1;
 -- name: GetUserByID :one
 SELECT * FROM users
 WHERE ID = $1 LIMIT 1;
+-- name: GetUserNameByID :one
+SELECT user_name FROM users
+WHERE ID = $1 LIMIT 1;
 
 -- name: GetUserWithStatsByUserID :one
 SELECT

@@ -20,11 +20,13 @@ type Querier interface {
 	GetRandomPassage(ctx context.Context, language string) (Passage, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
+	GetUserNameByID(ctx context.Context, id pgtype.UUID) (string, error)
 	GetUserStats(ctx context.Context, userID pgtype.UUID) ([]TestResult, error)
 	GetUserWithStatsByUserID(ctx context.Context, id pgtype.UUID) (GetUserWithStatsByUserIDRow, error)
 	IncrementOTPAttempts(ctx context.Context, id pgtype.UUID) (int32, error)
 	IncrementTokenVersion(ctx context.Context, id pgtype.UUID) (int32, error)
 	MarkUserEmailVerified(ctx context.Context, id pgtype.UUID) error
+	UpdateAvatar(ctx context.Context, arg UpdateAvatarParams) error
 }
 
 var _ Querier = (*Queries)(nil)

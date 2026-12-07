@@ -133,13 +133,14 @@ func (s *Server) setupRoutes() {
 	users := s.router.Group("/user")
 	{
 		users.GET("/me", middleware.AuthMiddleware(s.jwt), userHandler.GetUser)
+		users.POST("/avatar", middleware.AuthMiddleware(s.jwt), userHandler.CreateAvatar)
 	}
 
 	profile := s.router.Group("/profile")
 	{
 		profile.GET("", middleware.AuthMiddleware(s.jwt), userHandler.GetProfile)
 	}
-	
+
 	stats := s.router.Group("/stats")
 	{
 		stats.GET("", middleware.AuthMiddleware(s.jwt), userHandler.GetStats)
@@ -152,7 +153,7 @@ func (s *Server) setupRoutes() {
 	}
 	otp := s.router.Group("/otp")
 	{
-    otp.POST("/verify", userHandler.VerifyOTP)
-    otp.POST("/resend", userHandler.CreateOTP)
+		otp.POST("/verify", userHandler.VerifyOTP)
+		otp.POST("/resend", userHandler.CreateOTP)
 	}
 }

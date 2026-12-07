@@ -96,6 +96,18 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	return i, err
 }
 
+const getUserNameByID = `-- name: GetUserNameByID :one
+SELECT user_name FROM users
+WHERE ID = $1 LIMIT 1
+`
+
+func (q *Queries) GetUserNameByID(ctx context.Context, id pgtype.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, getUserNameByID, id)
+	var user_name string
+	err := row.Scan(&user_name)
+	return user_name, err
+}
+
 const getUserWithStatsByUserID = `-- name: GetUserWithStatsByUserID :one
 SELECT
     u.user_name,
