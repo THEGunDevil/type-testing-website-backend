@@ -57,4 +57,6 @@ type User struct {
 	CreatedAt    pgtype.Timestamp `json:"created_at"`
 	IsVerified   bool             `json:"is_verified"`
 	IsBanned     bool             `json:"is_banned"`
+	BanReason    pgtype.Text      `json:"ban_reason"`
+	BannedAt     pgtype.Timestamp `json:"banned_at"`
 }

@@ -11,6 +11,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const banUserByID = `-- name: BanUserByID :exec
+UPDATE users
+SET is_banned = TRUE, ban_reason = $2, banned_at = NOW(),
+    token_version = token_version + 1
+WHERE id = $1
+`
+
+type BanUserByIDParams struct {
+	ID        pgtype.UUID `json:"id"`
+	BanReason pgtype.Text `json:"ban_reason"`
+}
+
+func (q *Queries) BanUserByID(ctx context.Context, arg BanUserByIDParams) error {
+	_, err := q.db.Exec(ctx, banUserByID, arg.ID, arg.BanReason)
+	return err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (user_name, email, password_hash, avatar_url)
 VALUES ($1, $2, $3, $4)
@@ -52,8 +69,17 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 	return i, err
 }
 
+const deleteUserByID = `-- name: DeleteUserByID :exec
+DELETE FROM users WHERE id = $1
+`
+
+func (q *Queries) DeleteUserByID(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserByID, id)
+	return err
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, user_name, email, avatar_url, password_hash, role, token_version, created_at, is_verified, is_banned FROM users
+SELECT id, user_name, email, avatar_url, password_hash, role, token_version, created_at, is_verified, is_banned, ban_reason, banned_at FROM users
 WHERE email = $1 LIMIT 1
 `
 
@@ -71,12 +97,14 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.CreatedAt,
 		&i.IsVerified,
 		&i.IsBanned,
+		&i.BanReason,
+		&i.BannedAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, user_name, email, avatar_url, password_hash, role, token_version, created_at, is_verified, is_banned FROM users
+SELECT id, user_name, email, avatar_url, password_hash, role, token_version, created_at, is_verified, is_banned, ban_reason, banned_at FROM users
 WHERE ID = $1 LIMIT 1
 `
 
@@ -94,7 +122,30 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 		&i.CreatedAt,
 		&i.IsVerified,
 		&i.IsBanned,
+		&i.BanReason,
+		&i.BannedAt,
 	)
+	return i, err
+}
+
+const getUserCounts = `-- name: GetUserCounts :one
+SELECT
+    COUNT(*) AS total,
+    COUNT(*) FILTER (WHERE is_banned) AS banned,
+    COUNT(*) FILTER (WHERE role <> 'user') AS staff
+FROM users
+`
+
+type GetUserCountsRow struct {
+	Total  int64 `json:"total"`
+	Banned int64 `json:"banned"`
+	Staff  int64 `json:"staff"`
+}
+
+func (q *Queries) GetUserCounts(ctx context.Context) (GetUserCountsRow, error) {
+	row := q.db.QueryRow(ctx, getUserCounts)
+	var i GetUserCountsRow
+	err := row.Scan(&i.Total, &i.Banned, &i.Staff)
 	return i, err
 }
 
@@ -162,4 +213,105 @@ func (q *Queries) IncrementTokenVersion(ctx context.Context, id pgtype.UUID) (in
 	var token_version int32
 	err := row.Scan(&token_version)
 	return token_version, err
+}
+
+const listUsers = `-- name: ListUsers :many
+SELECT
+    u.id, u.user_name, u.email, u.avatar_url, u.role,
+    u.is_banned, u.ban_reason, u.created_at,
+    (SELECT COUNT(*) FROM test_results t WHERE t.user_id = u.id) AS tests_completed,
+    COUNT(*) OVER() AS total
+FROM users u
+WHERE ($1::text = ''
+        OR u.user_name ILIKE '%' || $1::text || '%'
+        OR u.email ILIKE '%' || $1::text || '%')
+  AND ($2::text = '' OR u.role = $2::text)
+  AND ($3::text = ''
+        OR ($3::text = 'banned' AND u.is_banned)
+        OR ($3::text = 'active' AND NOT u.is_banned))
+ORDER BY u.created_at DESC
+LIMIT $5::int OFFSET $4::int
+`
+
+type ListUsersParams struct {
+	Search     string `json:"search"`
+	Role       string `json:"role"`
+	Status     string `json:"status"`
+	PageOffset int32  `json:"page_offset"`
+	PageLimit  int32  `json:"page_limit"`
+}
+
+type ListUsersRow struct {
+	ID             pgtype.UUID      `json:"id"`
+	UserName       string           `json:"user_name"`
+	Email          string           `json:"email"`
+	AvatarUrl      pgtype.Text      `json:"avatar_url"`
+	Role           string           `json:"role"`
+	IsBanned       bool             `json:"is_banned"`
+	BanReason      pgtype.Text      `json:"ban_reason"`
+	CreatedAt      pgtype.Timestamp `json:"created_at"`
+	TestsCompleted int64            `json:"tests_completed"`
+	Total          int64            `json:"total"`
+}
+
+func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error) {
+	rows, err := q.db.Query(ctx, listUsers,
+		arg.Search,
+		arg.Role,
+		arg.Status,
+		arg.PageOffset,
+		arg.PageLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUsersRow
+	for rows.Next() {
+		var i ListUsersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserName,
+			&i.Email,
+			&i.AvatarUrl,
+			&i.Role,
+			&i.IsBanned,
+			&i.BanReason,
+			&i.CreatedAt,
+			&i.TestsCompleted,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unbanUserByID = `-- name: UnbanUserByID :exec
+UPDATE users
+SET is_banned = FALSE, ban_reason = NULL, banned_at = NULL
+WHERE id = $1
+`
+
+func (q *Queries) UnbanUserByID(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, unbanUserByID, id)
+	return err
+}
+
+const updateUserRole = `-- name: UpdateUserRole :exec
+UPDATE users SET role = $2, token_version = token_version + 1 WHERE id = $1
+`
+
+type UpdateUserRoleParams struct {
+	ID   pgtype.UUID `json:"id"`
+	Role string      `json:"role"`
+}
+
+func (q *Queries) UpdateUserRole(ctx context.Context, arg UpdateUserRoleParams) error {
+	_, err := q.db.Exec(ctx, updateUserRole, arg.ID, arg.Role)
+	return err
 }

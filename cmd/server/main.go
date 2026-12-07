@@ -157,4 +157,17 @@ func (s *Server) setupRoutes() {
 		otp.POST("/verify", userHandler.VerifyOTP)
 		otp.POST("/resend", userHandler.CreateOTP)
 	}
+	admin := s.router.Group(
+		"/admin",
+		middleware.AuthMiddleware(s.jwt),
+		middleware.RequireRole("sys_admin"),
+	)
+	{
+		admin.GET("/users", userHandler.ListUsers)
+		admin.POST("/users/:id/ban", userHandler.BanUser)
+		admin.POST("/users/:id/unban", userHandler.UnbanUser)
+		admin.PATCH("/users/:id/role", userHandler.ChangeUserRole)
+		admin.POST("/users/:id/logout", userHandler.ForceLogoutUser)
+		admin.DELETE("/users/:id", userHandler.DeleteUser)
+	}
 }
