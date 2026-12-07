@@ -56,4 +56,5 @@ type User struct {
 	TokenVersion int32            `json:"token_version"`
 	CreatedAt    pgtype.Timestamp `json:"created_at"`
 	IsVerified   bool             `json:"is_verified"`
+	IsBanned     bool             `json:"is_banned"`
 }

@@ -18,3 +18,9 @@ type Stat struct {
 	IncorrectCharacters int32      `json:"incorrect_characters" binding:"gte=0"`
 	CreatedAt           time.Time  `json:"created_at"`
 }
+type RecentTest struct {
+	WPM             float64   `json:"wpm"`
+	Accuracy        float64   `json:"accuracy"`
+	DurationSeconds int       `json:"duration_seconds"`
+	CreatedAt       time.Time `json:"created_at"`
+}

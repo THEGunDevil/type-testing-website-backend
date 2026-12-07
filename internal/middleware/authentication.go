@@ -49,6 +49,7 @@ func AuthMiddleware(jwtManager *jwt.JWTManager) gin.HandlerFunc {
 		c.Set("userID", claims.ID)
 		c.Set("userRole", claims.Role)
 		c.Set("tokenVersion", claims.TokenVersion)
+		c.Set("isBanned", claims.IsBanned)
 		c.Next()
 	}
 }

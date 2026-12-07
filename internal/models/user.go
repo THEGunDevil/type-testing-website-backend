@@ -14,6 +14,7 @@ type User struct {
 	Role         string    `json:"role"`
 	Password     string    `json:"-"`
 	TokenVersion int32     `json:"-"`
+	IsBanned     bool      `json:"-"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }
@@ -35,12 +36,19 @@ type UserResponse struct {
 	Email     string `json:"email"`
 	AvatarUrl string `json:"avatar_url"`
 }
+type RecentTests struct {
+	WPM             float64   `json:"wpm"`
+	Accuracy        float64   `json:"accuracy"`
+	DurationSeconds int       `json:"duration_seconds"`
+	CreatedAt       time.Time `json:"created_at"`
+}
 type ProfileResponse struct {
-	UserName            string  `json:"user_name"`
-	Role                string  `json:"role"`
-	Email               string  `json:"email"`
-	AvatarUrl           string  `json:"avatar_url"`
-	TestCompleted       int16   `json:"test_completed"`
-	BestWPM             float64 `json:"best_wpm" binding:"gte=0"`
-	AverageAccuracy     float64 `json:"average_accuracy" binding:"gte=0"`
+	UserName        string       `json:"user_name"`
+	Role            string       `json:"role"`
+	Email           string       `json:"email"`
+	AvatarUrl       string       `json:"avatar_url"`
+	TestCompleted   int16        `json:"test_completed"`
+	BestWPM         float64      `json:"best_wpm" binding:"gte=0"`
+	AverageAccuracy float64      `json:"average_accuracy" binding:"gte=0"`
+	RecentTests     []RecentTest `json:"recent_tests"`
 }

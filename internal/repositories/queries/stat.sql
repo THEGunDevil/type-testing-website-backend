@@ -20,3 +20,10 @@ SELECT *
 FROM test_results
 WHERE user_id = $1
 ORDER BY created_at DESC;
+
+-- name: GetRecentTestsByUserID :many
+SELECT wpm, accuracy, created_at
+FROM test_results
+WHERE user_id = $1
+ORDER BY created_at DESC
+LIMIT 5;

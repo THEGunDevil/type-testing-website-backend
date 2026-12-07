@@ -73,6 +73,40 @@ func (q *Queries) CreateTestResult(ctx context.Context, arg CreateTestResultPara
 	return i, err
 }
 
+const getRecentTestsByUserID = `-- name: GetRecentTestsByUserID :many
+SELECT wpm, accuracy, created_at
+FROM test_results
+WHERE user_id = $1
+ORDER BY created_at DESC
+LIMIT 5
+`
+
+type GetRecentTestsByUserIDRow struct {
+	Wpm       float32            `json:"wpm"`
+	Accuracy  float32            `json:"accuracy"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+func (q *Queries) GetRecentTestsByUserID(ctx context.Context, userID pgtype.UUID) ([]GetRecentTestsByUserIDRow, error) {
+	rows, err := q.db.Query(ctx, getRecentTestsByUserID, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetRecentTestsByUserIDRow
+	for rows.Next() {
+		var i GetRecentTestsByUserIDRow
+		if err := rows.Scan(&i.Wpm, &i.Accuracy, &i.CreatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getUserStats = `-- name: GetUserStats :many
 SELECT id, user_id, passage_id, title, wpm, raw_wpm, accuracy, duration_s, correct_words, correct_characters, incorrect_characters, created_at
 FROM test_results

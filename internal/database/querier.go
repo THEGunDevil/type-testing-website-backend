@@ -18,6 +18,7 @@ type Querier interface {
 	DeleteOTPsByUserID(ctx context.Context, userID pgtype.UUID) error
 	GetOTPHashByUserID(ctx context.Context, userID pgtype.UUID) (GetOTPHashByUserIDRow, error)
 	GetRandomPassage(ctx context.Context, language string) (Passage, error)
+	GetRecentTestsByUserID(ctx context.Context, userID pgtype.UUID) ([]GetRecentTestsByUserIDRow, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	GetUserNameByID(ctx context.Context, id pgtype.UUID) (string, error)

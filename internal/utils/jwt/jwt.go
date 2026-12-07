@@ -12,6 +12,7 @@ type MyCustomClaims struct {
 	ID           string `json:"id"`
 	Role         string `json:"role"`
 	TokenVersion int32  `json:"token_version"`
+	IsBanned     bool   `json:"is_banned"`
 	jwt.RegisteredClaims
 }
 type JWTManager struct {
@@ -48,6 +49,7 @@ func (m *JWTManager) GenerateAccessToken(
 	userID string,
 	role string,
 	tokenVersion int32,
+	isBanned bool,
 ) (string, error) {
 
 	if len(m.accessSecret) == 0 {
@@ -60,6 +62,7 @@ func (m *JWTManager) GenerateAccessToken(
 		ID:           userID,
 		Role:         role,
 		TokenVersion: tokenVersion,
+		IsBanned:     isBanned,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(now.Add(m.accessTokenDuration)),
 			IssuedAt:  jwt.NewNumericDate(now),
@@ -81,6 +84,7 @@ func (m *JWTManager) GenerateRefreshToken(
 	userID string,
 	role string,
 	tokenVersion int32,
+	isBanned bool,
 ) (string, error) {
 
 	if len(m.refreshSecret) == 0 {
@@ -93,6 +97,7 @@ func (m *JWTManager) GenerateRefreshToken(
 		ID:           userID,
 		Role:         role,
 		TokenVersion: tokenVersion,
+		IsBanned:     isBanned,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(now.Add(m.refreshTokenDuration)),
 			IssuedAt:  jwt.NewNumericDate(now),

@@ -33,16 +33,8 @@ UPDATE users
 SET token_version = token_version + 1
 WHERE id = $1
 RETURNING token_version;
--- -- name: GetOTPHashByUserID :one
--- SELECT
---     ev.id,
---     ev.user_id,
---     ev.otp_hash,
---     ev.expires_at,
---     ev.attempts,
---     u.email
--- FROM email_verifications ev
--- INNER JOIN users u ON ev.user_id = u.id
--- WHERE ev.user_id = $1
--- ORDER BY ev.created_at DESC
--- LIMIT 1;
+-- -- name: BanUserByID :exec
+UPDATE users
+SET is_banned = TRUE,
+    token_version = token_version + 1
+WHERE id = $1;

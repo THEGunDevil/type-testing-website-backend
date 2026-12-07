@@ -100,13 +100,13 @@ func (h *UserHandler) LogIn(c *gin.Context) {
 		})
 		return
 	}
-	accessToken, err := h.JWTManager.GenerateAccessToken(user.ID.String(), user.Role, user.TokenVersion)
+	accessToken, err := h.JWTManager.GenerateAccessToken(user.ID.String(), user.Role, user.TokenVersion, user.IsBanned)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate access token"})
 		return
 	}
 
-	refreshToken, err := h.JWTManager.GenerateRefreshToken(user.ID.String(), user.Role, user.TokenVersion)
+	refreshToken, err := h.JWTManager.GenerateRefreshToken(user.ID.String(), user.Role, user.TokenVersion, user.IsBanned)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate refresh token"})
 		return
@@ -187,13 +187,13 @@ func (h *UserHandler) Refresh(c *gin.Context) {
 		return
 	}
 
-	accessToken, err := h.JWTManager.GenerateAccessToken(userIDStr, user.Role, user.TokenVersion)
+	accessToken, err := h.JWTManager.GenerateAccessToken(userIDStr, user.Role, user.TokenVersion, user.IsBanned)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate new access token"})
 		return
 	}
 
-	refreshToken, err := h.JWTManager.GenerateRefreshToken(userIDStr, user.Role, user.TokenVersion)
+	refreshToken, err := h.JWTManager.GenerateRefreshToken(userIDStr, user.Role, user.TokenVersion, user.IsBanned)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate refresh token"})
 		return

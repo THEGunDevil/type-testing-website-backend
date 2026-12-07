@@ -134,6 +134,7 @@ func (s *Server) setupRoutes() {
 	{
 		users.GET("/me", middleware.AuthMiddleware(s.jwt), userHandler.GetUser)
 		users.POST("/avatar", middleware.AuthMiddleware(s.jwt), userHandler.CreateAvatar)
+		users.DELETE("/avatar", middleware.AuthMiddleware(s.jwt), userHandler.DeleteAvatar)
 	}
 
 	profile := s.router.Group("/profile")
